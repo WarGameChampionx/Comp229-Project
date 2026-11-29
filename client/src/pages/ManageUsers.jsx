@@ -13,12 +13,14 @@ import {
 
 import API from "../services/api";
 import "./ManageUsers.css";
+import ConfirmDeleteDialog from "../components/ConfirmDeleteDialog";
 
 function ManageUsers() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   const [editingUser, setEditingUser] = useState(null);
   const [formData, setFormData] = useState({
@@ -150,31 +152,25 @@ function ManageUsers() {
 
   // Delete only after administrator confirmation.
   async function handleDelete(user) {
-    const confirmed = window.confirm(
-      `Delete the account "${user.username}"?\n\n` +
-      "Accounts with existing scores cannot be deleted."
-    );
-
-    if (!confirmed) return;
-
     try {
       setDeletingId(user.id);
       setError("");
       setSuccess("");
 
-      await API.delete(`/users/${user.id}`);
+      const response = await API.delete(`/users/${user.id}?confirmCascade=true`);
 
       if (editingUser?.id === user.id) {
         closeEditForm();
       }
 
       await fetchUsers();
-      setSuccess(`User "${user.username}" deleted successfully.`);
+      setSuccess(`User "${user.username}" deleted. ${response.data.deletedScores} associated score(s) removed.`);
     } catch (err) {
-      // Includes 409 Conflict for users with existing scores.
+      // Includes 409 if this user is still recorded as a game creator.
       setError(getErrorMessage(err, "Unable to delete user."));
     } finally {
       setDeletingId(null);
+      setPendingDelete(null);
     }
   }
 
@@ -340,7 +336,7 @@ function ManageUsers() {
                           <button
                             type="button"
                             className="manage-users-delete"
-                            onClick={() => handleDelete(user)}
+                            onClick={() => setPendingDelete(user)}
                             disabled={saving || Boolean(deletingId)}
                           >
                             <Trash2 size={15} />
@@ -359,6 +355,15 @@ function ManageUsers() {
         </div>
 
       </div>
+      <ConfirmDeleteDialog
+        open={Boolean(pendingDelete)}
+        title={`Delete user "${pendingDelete?.username || ""}"?`}
+        description="Please confirm that you want to delete this user account."
+        consequences="The user account and every score submitted by this user."
+        busy={Boolean(deletingId)}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => pendingDelete && handleDelete(pendingDelete)}
+      />
     </section>
   );
 }

@@ -792,7 +792,7 @@ a {
 .gz-nav-links {
   display: flex;
   align-items: center;
-  gap: 36px;
+  gap: 18px;
 }
 
 .gz-nav-links .gz-register-btn {
@@ -952,7 +952,7 @@ a {
    GAMEZONE - RESPONSIVE DESIGN
    ========================================= */
 
-@media (max-width: 950px) {
+@media (max-width: 1350px) {
   .gz-navbar {
     position: relative;
     min-height: 80px;

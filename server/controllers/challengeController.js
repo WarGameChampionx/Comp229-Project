@@ -3,7 +3,7 @@ const mongoose = require("mongoose");
 
 const Challenge = require("../models/Challenge");
 const Game = require("../models/Game");
-const Score = require("../models/Score");
+const { requireCascadeConfirmation, cascadeDeleteChallenge } = require("../services/cascadeDeletion");
 
 // GET /api/challenges?gameId=...
 // Public: list challenges belonging to an existing game.
@@ -152,44 +152,23 @@ async function updateChallenge(req, res, next) {
   }
 }
 
-// DELETE /api/challenges/:id
-// Administrator only: delete if no scores reference it.
+// DELETE /api/challenges/:id?confirmCascade=true
+// Admin: remove challenge and its scores in one transaction.
 async function deleteChallenge(req, res, next) {
   try {
     const { id } = req.params;
-
     if (!mongoose.isValidObjectId(id)) {
-      return res.status(400).json({
-        message: "Invalid challenge ID"
-      });
+      return res.status(400).json({ message: "Invalid challenge ID" });
     }
+    if (!requireCascadeConfirmation(req, res)) return;
 
-    const challenge = await Challenge.findById(id);
-
-    if (!challenge) {
-      return res.status(404).json({
-        message: "Challenge not found"
-      });
-    }
-
-    // Preserve score history by blocking deletion.
-    const hasScores = await Score.exists({
-      challengeId: challenge._id
-    });
-
-    if (hasScores) {
-      return res.status(409).json({
-        message:
-          "Cannot delete challenge because it has existing scores."
-      });
-    }
-
-    await Challenge.findByIdAndDelete(id);
-
+    const { deletedScores } = await cascadeDeleteChallenge(id);
     return res.status(200).json({
-      message: "Challenge deleted successfully"
+      message: "Challenge and associated scores deleted successfully",
+      deletedScores
     });
   } catch (error) {
+    if (error.status) return res.status(error.status).json({ message: error.message });
     next(error);
   }
 }

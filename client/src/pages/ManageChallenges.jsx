@@ -13,6 +13,7 @@ import {
 
 import API from "../services/api";
 import "./ManageChallenges.css";
+import ConfirmDeleteDialog from "../components/ConfirmDeleteDialog";
 
 function ManageChallenges() {
   // Read the game ID from /admin/games/:gameId/challenges.
@@ -35,6 +36,7 @@ function ManageChallenges() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   // Display API errors and successful operations.
   const [error, setError] = useState("");
@@ -159,35 +161,28 @@ function ManageChallenges() {
 
   // Delete a challenge after confirmation.
   async function handleDelete(challenge) {
-    const confirmed = window.confirm(
-      `Delete "${challenge.name}"?\n\nThis action cannot be undone.`
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
     setDeletingId(challenge._id);
     setError("");
     setSuccess("");
 
     try {
-      await API.delete(`/challenges/${challenge._id}`);
+      const response = await API.delete(`/challenges/${challenge._id}?confirmCascade=true`);
 
       // Exit edit mode if the edited challenge was deleted.
       if (editingChallenge?._id === challenge._id) {
         handleCancelEdit();
       }
 
-      setSuccess("Challenge deleted successfully.");
+      setSuccess(`Challenge deleted. ${response.data.deletedScores} associated score(s) removed.`);
       await fetchChallenges();
     } catch (err) {
-      // Includes HTTP 409 for challenges with existing scores.
+      // Report backend errors without hiding the failure.
       setError(
         getErrorMessage(err, "Unable to delete challenge.")
       );
     } finally {
       setDeletingId(null);
+      setPendingDelete(null);
     }
   }
 
@@ -336,7 +331,7 @@ function ManageChallenges() {
 
                     <button
                       type="button"
-                      onClick={() => handleDelete(challenge)}
+                      onClick={() => setPendingDelete(challenge)}
                       disabled={saving || deletingId !== null}
                       className="manage-challenges-delete"
                     >
@@ -353,6 +348,15 @@ function ManageChallenges() {
         </div>
 
       </div>
+      <ConfirmDeleteDialog
+        open={Boolean(pendingDelete)}
+        title={`Delete challenge "${pendingDelete?.name || ""}"?`}
+        description="Please confirm that you want to delete this game challenge."
+        consequences="The challenge and every score submitted for this challenge."
+        busy={Boolean(deletingId)}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => pendingDelete && handleDelete(pendingDelete)}
+      />
     </section>
   );
 }
