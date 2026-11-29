@@ -13,6 +13,7 @@ import {
 
 import API from "../services/api";
 import "./Games.css";
+import ConfirmDeleteDialog from "../components/ConfirmDeleteDialog";
 import { useAuth } from "../hooks/useAuth";
 import { Link, useLocation } from "react-router-dom";
 
@@ -25,6 +26,8 @@ function Games() {
   const [showForm, setShowForm] = useState(false);
   const [editingGame, setEditingGame] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [deletingGameId, setDeletingGameId] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
   const location = useLocation();
   const { isAdmin } = useAuth();
   const showBackToDashboard = isAdmin && location.state?.fromAdminDashboard === true;
@@ -167,24 +170,22 @@ function Games() {
       return;
     }
 
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this game?"
-    );
-
-    if (!confirmed) return;
-
     try {
+      setDeletingGameId(id);
       setError("");
       setSuccess("");
 
-      await API.delete(`/games/${id}`);
+      const response = await API.delete(`/games/${id}?confirmCascade=true`);
 
-      setSuccess("Game deleted successfully!");
+      setSuccess(`Game deleted. ${response.data.deletedChallenges} challenge(s) and ${response.data.deletedScores} score(s) removed.`);
       await fetchGames();
     } catch (err) {
       setError(
         err.response?.data?.message || "Unable to delete game."
       );
+    } finally {
+      setDeletingGameId(null);
+      setPendingDelete(null);
     }
   };
 
@@ -409,7 +410,8 @@ function Games() {
           <button
             type="button"
             className="delete-btn"
-            onClick={() => handleDelete(game._id)}>
+            onClick={() => setPendingDelete(game)}
+            disabled={Boolean(deletingGameId)}>
             <Trash2 size={16} />
             Delete
           </button>
@@ -421,6 +423,15 @@ function Games() {
 
       )}
 
+      <ConfirmDeleteDialog
+        open={Boolean(pendingDelete)}
+        title={`Delete game "${pendingDelete?.name || ""}"?`}
+        description="Deleting a game also removes the competitions it contains."
+        consequences="The game, all challenges belonging to this game, and every score for those challenges."
+        busy={Boolean(deletingGameId)}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => pendingDelete && handleDelete(pendingDelete._id)}
+      />
     </section>
   );
 }

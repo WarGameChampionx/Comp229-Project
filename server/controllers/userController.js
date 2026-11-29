@@ -1,7 +1,7 @@
 
 const mongoose = require("mongoose");
 const User = require("../models/User");
-const Score = require("../models/Score");
+const { requireCascadeConfirmation, cascadeDeleteUser } = require("../services/cascadeDeletion");
 
 // Obtain the authenticated user ID.
 // Match this helper to the value set by authenticate.js.
@@ -144,64 +144,32 @@ async function updateUser(req, res, next) {
 
 
 /**
- * DELETE /api/users/:id
- *
- * Business rules:
- * - Users may delete their own accounts.
- * - Administrators may delete user accounts.
- * - Users with existing Score documents cannot be deleted.
+ * DELETE /api/users/:id?confirmCascade=true
+ * Owner or admin may delete a user together with their scores.
+ * Users who created games must have those games reassigned or deleted first.
  */
 async function deleteUser(req, res, next) {
   try {
     const { id } = req.params;
     const authenticatedId = currentUserId(req);
 
-    // Validate MongoDB ObjectId.
     if (!mongoose.isValidObjectId(id)) {
-      return res.status(400).json({
-        message: "Invalid user ID"
-      });
+      return res.status(400).json({ message: "Invalid user ID" });
     }
 
-    // Only the account owner or an administrator can delete.
-    if (
-      authenticatedId !== id &&
-      req.user.role !== "admin"
-    ) {
-      return res.status(403).json({
-        message: "Access denied"
-      });
+    if (String(authenticatedId) !== String(id) && req.user?.role !== "admin") {
+      return res.status(403).json({ message: "Access denied" });
     }
 
-    // Verify that the user exists.
-    const user = await User.findById(id);
+    if (!requireCascadeConfirmation(req, res)) return;
 
-    if (!user) {
-      return res.status(404).json({
-        message: "User not found"
-      });
-    }
-
-    // Prevent deletion when the user has any scores.
-    const hasScores = await Score.exists({
-      userId: user._id
-    });
-
-    if (hasScores) {
-      return res.status(409).json({
-        message:
-          "Cannot delete user because the account has existing scores."
-      });
-    }
-
-    // Delete the user if no scores exist.
-    await User.findByIdAndDelete(id);
-
+    const { deletedScores } = await cascadeDeleteUser(id);
     return res.status(200).json({
-      message: "User deleted successfully"
+      message: "User and associated scores deleted successfully",
+      deletedScores
     });
-
   } catch (error) {
+    if (error.status) return res.status(error.status).json({ message: error.message });
     next(error);
   }
 }
