@@ -21,6 +21,8 @@ function Home() {
               src={teamLogo}
               alt="CTRL-ALT-Elite Team Logo"
               className="gz-team-logo"
+              width={240}
+              height={240}
             />
 
             <p className="gz-hero-eyebrow">
