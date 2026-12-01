@@ -11,9 +11,14 @@ const challengeRoutes = require("./routes/challengeRoutes");
 
 const app = express();
 
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://gamezone-client.onrender.com",
+];
+
 // Configure Cross-Origin Resource Sharing.
 app.use(cors({
-  origin: "http://localhost:5173",
+  origin: allowedOrigins,
   credentials: true,
 }));
 
