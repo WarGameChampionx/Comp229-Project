@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { apiRequest } from "../services/api"; 
 
 function GameDetails() {
   // Extract the game ID from the URL (/games/:id).
@@ -20,22 +21,17 @@ function GameDetails() {
         setError("");
 
         // Request the selected game from Express.
-        const response = await fetch(`/api/games/${id}`);
 
-        if (!response.ok) {
-          if (response.status === 404) {
-            throw new Error("Game not found.");
-          }
-
-          throw new Error("Failed to load game details.");
-        }
-
-        const data = await response.json();
+        const data = await apiRequest(`/games/${id}`);
 
         // Support either { game: {...} } or a direct game object.
         setGame(data.game ?? data);
       } catch (err) {
-        setError(err.message);
+        if (err.status === 404) {
+          setError("Game not found.");
+        } else {
+          setError(err.message || "Failed to load game details.");
+        }
       } finally {
         setLoading(false);
       }
