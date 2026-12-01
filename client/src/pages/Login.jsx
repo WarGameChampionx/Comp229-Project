@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { apiRequest } from "../services/api"; 
 
 function Login() {
   const navigate = useNavigate();
@@ -31,19 +32,10 @@ function Login() {
       setLoading(true);
       setError("");
 
-      const response = await fetch("/api/auth/login", {
+      const data = await apiRequest("/auth/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
+        body: formData,
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Login failed.");
-      }
 
       if (!data.token || !data.user) {
         throw new Error("Invalid authentication response.");
