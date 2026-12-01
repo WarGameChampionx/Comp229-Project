@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Challenge = require("../models/Challenge");
 const Score = require("../models/Score");
+const { rankLeaderboard } = require("../services/playerDirectory");
 
 // GET /api/leaderboards/:challengeId
 async function getLeaderboard(req, res, next) {
@@ -31,12 +32,13 @@ async function getLeaderboard(req, res, next) {
             .lean();
 
         // Convert the results into leaderboard entries.
-        const leaderboard = scores
-            .filter(score => score.userId)
-            .map((score, index) => ({
-                rank: index + 1,
+        const leaderboard = rankLeaderboard(scores.filter(score => score.userId))
+            .map(score => ({
+                rank: score.rank,
                 username: score.userId.username,
-                score: score.value
+                score: score.value,
+                // Stable row identity even when two players share the same rank.
+                userId: String(score.userId._id)
             }));
 
         return res.status(200).json({

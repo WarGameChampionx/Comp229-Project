@@ -107,13 +107,11 @@ function Navbar() {
           </NavLink>
       )}
 
-          {/* All signed-in users can view the Users page */}
-          {isAuthenticated && (
-            <NavLink to="/users" onClick={closeMenu}>
-              <Users size={19} />
-              Users
-            </NavLink>
-          )}
+          {/* Public Players Directory is available to visitors and members. */}
+          <NavLink to="/users" onClick={closeMenu}>
+            <Users size={19} />
+            Users
+          </NavLink>
 
           {isAuthenticated ? (
             <>

@@ -319,7 +319,7 @@ function Leaderboard() {
 
                   <tbody>
                     {leaderboard.map((entry) => (
-                      <tr key={entry.rank}>
+                      <tr key={entry.userId}>
                         <td>
                           {entry.rank === 1
                             ? "🥇"
