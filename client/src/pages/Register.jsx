@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { apiRequest } from "../services/api";
 
 function Register() {
   const navigate = useNavigate();
@@ -41,23 +42,14 @@ function Register() {
     try {
       setLoading(true);
 
-      const response = await fetch("/api/auth/register", {
+      await apiRequest("/auth/register", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+        body: {
           username: formData.username,
           email: formData.email,
           password: formData.password,
-        }),
+        },
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Registration failed.");
-      }
 
       // Registration does not return a JWT.
       // Redirect the new user to sign in.
