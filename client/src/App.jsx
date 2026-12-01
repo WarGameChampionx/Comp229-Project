@@ -58,12 +58,13 @@ function App() {
 
                   {/* SCRUM-22: Leaderboard */}
                   <Route path="/leaderboard" element={<Leaderboard />}/>
+                  {/* Public Players Directory */}
+                  <Route path="/users" element={<Users />}/>
 
                   {/* Authenticated user pages */}
                   <Route element={<ProtectedRoute />}>
                     <Route path="/scores/submit" element={<SubmitScore />}/>
                     <Route path="/profile" element={<Profile />}/>
-                    <Route path="/users" element={<Users />}/>
                   </Route>
 
                   <Route element={<AdminRoute />}>

@@ -11,9 +11,15 @@ const {
   deleteUser
 } = require("../controllers/userController");
 
+const { getPlayerDirectory } = require("../controllers/playerDirectoryController");
+
 const router = express.Router();
 
-// Every user account endpoint requires authentication.
+// The Players Directory shows only usernames and aggregated gaming statistics.
+// Register this route BEFORE authentication so visitors can browse it.
+router.get("/players", getPlayerDirectory);
+
+// All account-management and personal-profile routes require authentication.
 router.use(authenticate);
 
 // Get the authenticated user's own profile.
